@@ -370,14 +370,58 @@ export async function loadUserDataFromCloud(user: User): Promise<CloudLoadResult
   };
 }
 
+async function listOwnedDocIds(uid: string, subName: string, maxDocs = 2000): Promise<Set<string>> {
+  const path = `users/${uid}/${subName}`;
+  try {
+    const q = query(collection(db, path), where("ownerId", "==", uid), limit(maxDocs));
+    const snap = await getDocs(q);
+    return new Set(snap.docs.map((d) => d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
 export async function uploadAllDataToCloud(user: User, data: WangiData): Promise<void> {
   const uid = user.uid;
   const profilePath = `users/${uid}`;
 
-  // First ensure profile doc exists atomically inside initial batch so parentUserExistsAfter succeeds
   const existingProfile = await getDoc(doc(db, profilePath)).catch((error) => {
     handleFirestoreError(error, OperationType.GET, profilePath);
   });
+
+  const profileExists = existingProfile.exists();
+
+  // Collect existing IDs so we never overwrite immutable createdAt on existing docs
+  const [
+    existingWallets,
+    existingTxs,
+    existingPresets,
+    existingRecurring,
+    existingBills,
+    existingSavings,
+    existingReceivables,
+    existingLimits,
+  ] = profileExists
+    ? await Promise.all([
+        listOwnedDocIds(uid, "wallets", 200),
+        listOwnedDocIds(uid, "transactions", 2000),
+        listOwnedDocIds(uid, "quickPresets", 200),
+        listOwnedDocIds(uid, "recurring", 200),
+        listOwnedDocIds(uid, "bills", 500),
+        listOwnedDocIds(uid, "savings", 200),
+        listOwnedDocIds(uid, "receivables", 300),
+        listOwnedDocIds(uid, "limits", 200),
+      ])
+    : [
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+        new Set<string>(),
+      ];
 
   type BatchOp = {
     path: string;
@@ -387,7 +431,7 @@ export async function uploadAllDataToCloud(user: User, data: WangiData): Promise
 
   const ops: BatchOp[] = [];
 
-  if (!existingProfile.exists()) {
+  if (!profileExists) {
     ops.push({
       path: profilePath,
       mode: "set",
@@ -420,36 +464,84 @@ export async function uploadAllDataToCloud(user: User, data: WangiData): Promise
   }
 
   for (const w of data.wallets) {
-    const { id, payload } = buildWalletPayload(w, uid, true);
-    ops.push({ path: `users/${uid}/wallets/${id}`, mode: "set", payload });
+    const id = safeId(w.id, "w");
+    const isCreate = !existingWallets.has(id);
+    const built = buildWalletPayload(w, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/wallets/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const tx of data.transactions.slice(0, 2000)) {
-    const { id, payload } = buildTxPayload(tx, uid, true);
-    ops.push({ path: `users/${uid}/transactions/${id}`, mode: "set", payload });
+    const id = safeId(tx.id, "tx");
+    const isCreate = !existingTxs.has(id);
+    const built = buildTxPayload(tx, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/transactions/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const p of data.quickPresets) {
-    const { id, payload } = buildQuickPresetPayload(p, uid, true);
-    ops.push({ path: `users/${uid}/quickPresets/${id}`, mode: "set", payload });
+    const id = safeId(p.id, "qp");
+    const isCreate = !existingPresets.has(id);
+    const built = buildQuickPresetPayload(p, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/quickPresets/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const r of data.recurring) {
-    const { id, payload } = buildRecurringPayload(r, uid, true);
-    ops.push({ path: `users/${uid}/recurring/${id}`, mode: "set", payload });
+    const id = safeId(r.id, "rec");
+    const isCreate = !existingRecurring.has(id);
+    const built = buildRecurringPayload(r, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/recurring/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const b of data.bills) {
-    const { id, payload } = buildBillPayload(b, uid, true);
-    ops.push({ path: `users/${uid}/bills/${id}`, mode: "set", payload });
+    const id = safeId(b.id, "bill");
+    const isCreate = !existingBills.has(id);
+    const built = buildBillPayload(b, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/bills/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const s of data.savings) {
-    const { id, payload } = buildSavingsPayload(s, uid, true);
-    ops.push({ path: `users/${uid}/savings/${id}`, mode: "set", payload });
+    const id = safeId(s.id, "sav");
+    const isCreate = !existingSavings.has(id);
+    const built = buildSavingsPayload(s, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/savings/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const rcv of data.receivables) {
-    const { id, payload } = buildReceivablePayload(rcv, uid, true);
-    ops.push({ path: `users/${uid}/receivables/${id}`, mode: "set", payload });
+    const id = safeId(rcv.id, "rcv");
+    const isCreate = !existingReceivables.has(id);
+    const built = buildReceivablePayload(rcv, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/receivables/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
   for (const lim of data.limits) {
-    const { id, payload } = buildLimitPayload(lim, uid, true);
-    ops.push({ path: `users/${uid}/limits/${id}`, mode: "set", payload });
+    const id = safeId(lim.id, "lim");
+    const isCreate = !existingLimits.has(id);
+    const built = buildLimitPayload(lim, uid, isCreate);
+    ops.push({
+      path: `users/${uid}/limits/${built.id}`,
+      mode: isCreate ? "set" : "update",
+      payload: built.payload,
+    });
   }
 
   const CHUNK_SIZE = 350;
@@ -464,7 +556,7 @@ export async function uploadAllDataToCloud(user: User, data: WangiData): Promise
     try {
       await batch.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, profilePath);
+      handleFirestoreError(error, OperationType.WRITE, chunk[0]?.path || profilePath);
     }
   }
 }

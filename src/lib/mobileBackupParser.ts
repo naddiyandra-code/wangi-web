@@ -101,8 +101,31 @@ export function parseWangiBackup(rawJson: string, current: WangiData): ParsedBac
   let parsed: Record<string, unknown>;
   try {
     parsed = JSON.parse(trimmed) as Record<string, unknown>;
-  } catch {
-    throw new Error("Format JSON tidak valid (mungkin terpotong atau ada karakter salah).");
+  } catch (err) {
+    // Try extracting outermost {...} in case user pasted text with header/footer
+    const firstBrace = trimmed.indexOf("{");
+    const lastBrace = trimmed.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace && (firstBrace > 0 || lastBrace < trimmed.length - 1)) {
+      try {
+        parsed = JSON.parse(trimmed.slice(firstBrace, lastBrace + 1)) as Record<string, unknown>;
+      } catch {
+        const msg = err instanceof Error ? err.message : "";
+        if (!trimmed.endsWith("}") || /end of json/i.test(msg)) {
+          throw new Error(
+            "JSON terpotong di bagian akhir (belum sampai tanda '}' penutup). Gunakan tombol Backup (.json) lalu Restore file, jangan copy-paste sebagian."
+          );
+        }
+        throw new Error(`Format JSON tidak valid: ${msg || "periksa tanda koma/kutip."}`);
+      }
+    } else {
+      const msg = err instanceof Error ? err.message : "";
+      if (!trimmed.endsWith("}") || /end of json/i.test(msg)) {
+        throw new Error(
+          "JSON terpotong di bagian akhir (belum sampai tanda '}' penutup). Gunakan tombol Backup (.json) lalu Restore file, jangan copy-paste sebagian."
+        );
+      }
+      throw new Error(`Format JSON tidak valid: ${msg || "periksa tanda koma/kutip."}`);
+    }
   }
 
   if (!parsed || typeof parsed !== "object") {

@@ -169,8 +169,11 @@ export function SettingsView({
   const handleRestoreFile = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => parseAndImport(String(reader.result || ""));
-    reader.readAsText(file);
+    reader.onload = () => {
+      parseAndImport(String(reader.result || ""));
+      if (restoreInputRef.current) restoreInputRef.current.value = "";
+    };
+    reader.readAsText(file, "UTF-8");
   };
 
   const lockActive = data.security.pinEnabled || data.security.passkeyEnabled;
@@ -303,8 +306,18 @@ export function SettingsView({
                   try {
                     await onSyncLocalToCloud();
                     flash("Semua data lokal berhasil diupload ke Firebase!");
-                  } catch {
-                    setError("Gagal mengupload data ke cloud.");
+                  } catch (err) {
+                    let detail = "";
+                    try {
+                      const raw = err instanceof Error ? err.message : "";
+                      const parsed = JSON.parse(raw) as { error?: string };
+                      if (parsed?.error) detail = ` (${parsed.error})`;
+                    } catch {
+                      if (err instanceof Error && err.message) {
+                        detail = ` (${err.message})`;
+                      }
+                    }
+                    setError(`Gagal mengupload data ke cloud${detail}.`);
                   }
                 }}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--w-mint-btn)] px-3 py-2 text-xs font-medium text-[var(--w-mint-btn-text)] disabled:opacity-60"
