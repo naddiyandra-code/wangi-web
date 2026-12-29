@@ -423,7 +423,7 @@ export async function uploadAllDataToCloud(user: User, data: WangiData): Promise
     const { id, payload } = buildWalletPayload(w, uid, true);
     ops.push({ path: `users/${uid}/wallets/${id}`, mode: "set", payload });
   }
-  for (const tx of data.transactions.slice(0, 500)) {
+  for (const tx of data.transactions.slice(0, 2000)) {
     const { id, payload } = buildTxPayload(tx, uid, true);
     ops.push({ path: `users/${uid}/transactions/${id}`, mode: "set", payload });
   }

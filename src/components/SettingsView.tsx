@@ -26,6 +26,7 @@ import {
   registerPasskey,
 } from "../lib/security";
 import { exportBackupJson, exportTransactionsCsv } from "../lib/storage";
+import { parseWangiBackup } from "../lib/mobileBackupParser";
 import { firebaseProjectId } from "../lib/firebase";
 
 interface SettingsViewProps {
@@ -151,26 +152,15 @@ export function SettingsView({
 
   const parseAndImport = (raw: string) => {
     try {
-      const parsed = JSON.parse(raw) as Partial<WangiData>;
-      if (!Array.isArray(parsed.wallets) || !Array.isArray(parsed.transactions)) {
-        throw new Error("Format JSON backup tidak sesuai WangI.");
-      }
-      onImportData({
-        ...data,
-        ...parsed,
-        version: 2,
-        quickPresets: Array.isArray(parsed.quickPresets) ? parsed.quickPresets : data.quickPresets,
-        recurring: Array.isArray(parsed.recurring) ? parsed.recurring : [],
-        bills: Array.isArray(parsed.bills) ? parsed.bills : [],
-        savings: Array.isArray(parsed.savings) ? parsed.savings : [],
-        receivables: Array.isArray(parsed.receivables) ? parsed.receivables : [],
-        limits: Array.isArray(parsed.limits) ? parsed.limits : [],
-        security: { ...data.security, ...(parsed.security || {}) },
-        preferences: { ...data.preferences, ...(parsed.preferences || {}) },
-      });
+      const result = parseWangiBackup(raw, data);
+      onImportData(result.data);
       setPasteJsonOpen(false);
       setPasteText("");
-      flash("Backup berhasil dipulihkan!");
+      flash(
+        result.source === "wangi_mobile"
+          ? `Backup WangI HP berhasil dipulihkan! (${result.summary})`
+          : `Backup berhasil dipulihkan! (${result.summary})`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal membaca JSON.");
     }
@@ -481,7 +471,7 @@ export function SettingsView({
           <span>Backup & Restore (JSON)</span>
         </div>
         <p className="mt-1 text-xs text-[var(--w-muted)]">
-          Cocok sama file backup WangI versi web.
+          Cocok sama file backup WangI HP & versi web.
         </p>
 
         <input
