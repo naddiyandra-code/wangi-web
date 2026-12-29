@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --w-bg: #f1f5f2;
+  --w-surface: #ffffff;
+  --w-surface-2: #e8efe9;
+  --w-border: #d5dfd8;
+  --w-border-soft: #e2e9e4;
+  --w-text: #15211a;
+  --w-muted: #5a6d62;
+  --w-mint: #3d8b63;
+  --w-mint-soft: #dcefe3;
+  --w-mint-btn: #92c5a5;
+  --w-mint-btn-text: #122119;
+  --w-rose: #c44868;
+  --w-rose-bg: #f8e5ea;
+  --w-amber: #a87b16;
+  --w-amber-bg: #f8f0dc;
+  --w-amber-border: #dfca95;
+}
+
+.dark {
+  color-scheme: dark;
+  --w-bg: #151d19;
+  --w-surface: #1c2520;
+  --w-surface-2: #222e27;
+  --w-border: #2e3c34;
+  --w-border-soft: #25312a;
+  --w-text: #edf3ef;
+  --w-muted: #93a399;
+  --w-mint: #8dcba3;
+  --w-mint-soft: #24372d;
+  --w-mint-btn: #92c5a5;
+  --w-mint-btn-text: #14221b;
+  --w-rose: #e3829a;
+  --w-rose-bg: #3b2229;
+  --w-amber: #e2bc67;
+  --w-amber-bg: #2b2416;
+  --w-amber-border: #614e24;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--w-bg);
+    color: var(--w-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom WangI themed scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--w-border);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

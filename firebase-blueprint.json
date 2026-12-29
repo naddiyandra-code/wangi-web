@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-private WangI profile, theme/period preferences, and local lock settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "version": { "type": "number" },
+        "preferences": { "type": "object", "description": "UserPreferences map" },
+        "security": { "type": "object", "description": "Owner-only PIN/Passkey/Auto-Logout settings" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "displayName", "version", "preferences", "security", "createdAt", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Personal wallet (cash, bank, e-wallet, savings).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["cash", "bank", "ewallet", "savings"] },
+        "initialBalance": { "type": "number" },
+        "adjustment": { "type": "number" },
+        "color": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "accountHint": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "type", "initialBalance", "color", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income, expense, or transfer entry belonging to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["income", "expense", "transfer"] },
+        "amount": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "walletId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toWalletId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "time": { "type": "string", "maxLength": 8 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "tag": { "type": "string", "enum": ["piutang", "utang", "tagihan", "nabung"] },
+        "receiptItems": { "type": "array", "description": "Bounded up to 50 receipt line items" },
+        "source": { "type": "string", "enum": ["manual", "receipt_scan", "quick", "recurring"] },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "type", "amount", "title", "category", "walletId", "date", "createdAt", "updatedAt"]
+    },
+    "QuickPreset": {
+      "title": "QuickPreset",
+      "description": "One-tap quick expense preset.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "walletId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "label", "amount", "category", "paymentMethod", "walletId", "createdAt", "updatedAt"]
+    },
+    "RecurringTx": {
+      "title": "RecurringTx",
+      "description": "Monthly recurring transaction template.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "walletId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "dayOfMonth": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "type", "amount", "category", "paymentMethod", "walletId", "dayOfMonth", "active", "createdAt", "updatedAt"]
+    },
+    "BillItem": {
+      "title": "BillItem",
+      "description": "Bill, debt, or installment item with due date and paid status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "kind": { "type": "string", "enum": ["Utang", "Tagihan", "Cicilan"] },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "paid": { "type": "boolean" },
+        "paidDate": { "type": "string", "maxLength": 10 },
+        "walletId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "kind", "amount", "dueDate", "paid", "createdAt", "updatedAt"]
+    },
+    "SavingsAccount": {
+      "title": "SavingsAccount",
+      "description": "Savings target with bounded deposit/withdraw history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "walletId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetAmount": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "history": { "type": "array", "description": "Bounded up to 100 entries" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "walletId", "currentAmount", "history", "createdAt", "updatedAt"]
+    },
+    "ReceivableItem": {
+      "title": "ReceivableItem",
+      "description": "Money lent to someone with bounded repayment history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "person": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "lentDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "walletId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "repayments": { "type": "array", "description": "Bounded up to 100 entries" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "person", "totalAmount", "paidAmount", "lentDate", "repayments", "createdAt", "updatedAt"]
+    },
+    "CategoryLimit": {
+      "title": "CategoryLimit",
+      "description": "Monthly spending cap for an expense category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "monthlyLimit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "category", "monthlyLimit", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings, preferences, and security metadata."
+    },
+    "/users/{userId}/wallets/{walletId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "User-owned wallets."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User-owned transactions."
+    },
+    "/users/{userId}/quickPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/QuickPreset" },
+      "description": "User-owned quick-log presets."
+    },
+    "/users/{userId}/recurring/{recurringId}": {
+      "schema": { "$ref": "#/entities/RecurringTx" },
+      "description": "User-owned recurring transaction templates."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/BillItem" },
+      "description": "User-owned bills, debts, and installments."
+    },
+    "/users/{userId}/savings/{savingId}": {
+      "schema": { "$ref": "#/entities/SavingsAccount" },
+      "description": "User-owned savings targets."
+    },
+    "/users/{userId}/receivables/{receivableId}": {
+      "schema": { "$ref": "#/entities/ReceivableItem" },
+      "description": "User-owned receivables."
+    },
+    "/users/{userId}/limits/{limitId}": {
+      "schema": { "$ref": "#/entities/CategoryLimit" },
+      "description": "User-owned category spending limits."
+    }
+  }
+}
