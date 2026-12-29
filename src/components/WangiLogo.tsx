@@ -1,8 +1,6 @@
-const WANGI_LOGO_SRC =
-  "/assets/aistudio/media_0b7ad002370d5810e5f655831a01a017_0b7ad002.png";
+const WANGI_LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/media_0b7ad002370d5810e5f655831a01a017_0b7ad002.png`;
 
-const WANGI_LOGIN_LOGO_SRC =
-  "/assets/aistudio/media_be27dc23cd02bc79ea08c308b6a1b9ff_be27dc23.png";
+const WANGI_LOGIN_LOGO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/media_be27dc23cd02bc79ea08c308b6a1b9ff_be27dc23.png`;
 
 export function WangiLogo({ className = "h-9 w-auto" }: { className?: string }) {
   return (
