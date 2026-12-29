@@ -210,6 +210,36 @@ export function parseWangiBackup(rawJson: string, current: WangiData): ParsedBac
       return (b.time || "").localeCompare(a.time || "");
     });
 
+function resolvePaidStatus(raw: Record<string, unknown>, dueDate: string, refPeriodYm: string): boolean {
+  const val = raw.paid ?? raw.lunas ?? raw.done ?? raw.status;
+  if (val === undefined || val === null) return false;
+  if (typeof val === "boolean") return val;
+  if (typeof val === "number") return val === 1;
+  if (typeof val === "string") {
+    const lower = val.trim().toLowerCase();
+    return lower === "true" || lower === "1" || lower === "paid" || lower === "lunas" || lower === "done" || lower === "yes";
+  }
+  if (Array.isArray(val)) {
+    const dueYm = dueDate.slice(0, 7);
+    return val.some((item) => {
+      const s = String(item);
+      return s === dueYm || s === refPeriodYm;
+    });
+  }
+  if (typeof val === "object") {
+    const map = val as Record<string, unknown>;
+    const dueYm = dueDate.slice(0, 7);
+    const hit = map[dueYm] ?? map[refPeriodYm];
+    return hit === true || hit === 1 || hit === "paid" || hit === "lunas";
+  }
+  return false;
+}
+
+  const refPeriodYm =
+    typeof parsed.bk === "string" && /^\d{4}-\d{2}/.test(parsed.bk)
+      ? parsed.bk.slice(0, 7)
+      : getTodayIso().slice(0, 7);
+
   // Optional bills (`ob` / `obligations` / `bills`)
   const rawBills = Array.isArray(parsed.ob)
     ? (parsed.ob as Record<string, unknown>[])
@@ -217,17 +247,21 @@ export function parseWangiBackup(rawJson: string, current: WangiData): ParsedBac
       ? (parsed.obligations as Record<string, unknown>[])
       : null;
   const bills: BillItem[] = rawBills
-    ? rawBills.map((b) => ({
-        id: str(b.id, createId("bill")),
-        title: str(b.n ?? b.title ?? b.name, "Tagihan").trim() || "Tagihan",
-        kind: mapMobileKind(b.k ?? b.kind ?? b.t ?? b.type ?? b.c),
-        amount: Math.max(0, Math.round(num(b.a ?? b.amount, 0))),
-        dueDate: safeDate(b.due ?? b.d ?? b.dueDate),
-        paid: Boolean(b.paid ?? b.lunas ?? b.done),
-        paidDate: b.paidDate ? safeDate(b.paidDate) : undefined,
-        walletId: str(b.ac ?? b.walletId).trim() || undefined,
-        notes: str(b.note ?? b.notes ?? b.ket).trim() || undefined,
-      }))
+    ? rawBills.map((b) => {
+        const dueDate = safeDate(b.due ?? b.d ?? b.dueDate);
+        const isPaid = resolvePaidStatus(b, dueDate, refPeriodYm);
+        return {
+          id: str(b.id, createId("bill")),
+          title: str(b.n ?? b.title ?? b.name, "Tagihan").trim() || "Tagihan",
+          kind: mapMobileKind(b.k ?? b.kind ?? b.t ?? b.type ?? b.c),
+          amount: Math.max(0, Math.round(num(b.a ?? b.amount, 0))),
+          dueDate,
+          paid: isPaid,
+          paidDate: isPaid && b.paidDate ? safeDate(b.paidDate) : undefined,
+          walletId: str(b.ac ?? b.walletId).trim() || undefined,
+          notes: str(b.note ?? b.notes ?? b.ket).trim() || undefined,
+        };
+      })
     : current.bills;
 
   // Optional savings (`sv` / `savings` / `tabungan`)
